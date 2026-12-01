@@ -1,4 +1,5 @@
 #include "Player.h"
+#include <algorithm>
 #include "../src/InputManager/InputManager.h"
 #include "../src/Graphics/GraphicsManager.h"
 #include "../src/GameData/SpritesRelated/AnimatedSetData.h"
@@ -72,8 +73,20 @@ void Player::handleInput(InputAction action)
     }
 }
 
+bool Player::takeDamage(int amount)
+{
+    if (m_invulnerableSeconds > 0.f)
+        return false;
+
+    const bool damaged = Entity::takeDamage(amount);
+    if (damaged)
+        m_invulnerableSeconds = 0.5f;
+    return damaged;
+}
+
 void Player::update(float dtSeconds, const std::vector<CollisionsData>& blockingHitboxes)
 {
+    m_invulnerableSeconds = std::max(0.f, m_invulnerableSeconds - dtSeconds);
     moveWithCollisions(dtSeconds, blockingHitboxes);
     auto& gm = GraphicsManager::GetInstance();
 

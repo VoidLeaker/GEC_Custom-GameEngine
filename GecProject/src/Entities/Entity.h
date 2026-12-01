@@ -28,6 +28,13 @@ public:
 
 	virtual void draw() {}
 
+	// Reduces health (clamped at 0). Destroys the entity when health reaches 0. Returns true if damage was applied.
+	virtual bool takeDamage(int amount);
+	int getHealth() const { return m_health.currenthealth; }
+	int getMaxHealth() const { return m_health.maxhealth; }
+	int getDamageAmount() const { return m_damage.amount; }
+	void releaseSprite();
+
 	virtual void setPosition(const GraphicsManager::Vec2& pos);
 	GraphicsManager::Vec2 getPosition() const { return m_position.position; }
 

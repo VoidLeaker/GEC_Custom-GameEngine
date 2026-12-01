@@ -1,4 +1,5 @@
 #include "Game.h"
+#include <algorithm>
 
 #include "../DebugTools/Collision/CollisionDebug.h"
 #include "../GameData/SpritesRelated/AnimatedSetData.h"
@@ -25,12 +26,22 @@ namespace
 		return true;
 	}
 
-	void DefineGUI(int fps, bool hitWall, bool collisionDebugEnabled, bool& paused)
+	void DefineGUI(int fps, bool hitWall, bool collisionDebugEnabled, bool& paused, int playerHealth, int playerMaxHealth, float restartSeconds)
 	{
 		ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 
 		ImGui::Begin("GEC");
 		ImGui::Text("Milestone 2 Testing");
+		ImGui::Separator();
+		ImGui::Text("Player Health: %d / %d", playerHealth, playerMaxHealth);
+		const float healthRatio = playerMaxHealth > 0 ? static_cast<float>(playerHealth) / static_cast<float>(playerMaxHealth) : 0.f;
+		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.f - healthRatio, healthRatio, 0.2f, 1.f));
+		ImGui::ProgressBar(healthRatio, ImVec2(-1.f, 0.f));
+		ImGui::PopStyleColor();
+		if (playerHealth <= 0)
+		{
+			ImGui::TextColored(ImVec4(1.f, 0.3f, 0.3f, 1.f), "YOU DIED - restarting in %.1f", restartSeconds);
+		}
 		ImGui::Separator();
 		ImGui::Text("Stable FramePerSecond: %d", fps);
 
@@ -104,6 +115,13 @@ void Game::run()
 		gm.addAnimationSet("fireball", fireballSet);
 	}
 
+	constexpr float restartDelaySeconds = 3.f;
+	bool restartRequested = true;
+	while (restartRequested && window.isOpen())
+	{
+	restartRequested = false;
+	float deathTimer = 0.f;
+
 	Player player;
 
 	// Static projectiles drawn on the map to showcase the entity (no movement/damage yet)
@@ -152,7 +170,7 @@ void Game::run()
 	std::vector<CollisionsData> walls;
 	walls.emplace_back(300.f, 200.f, 40.f, 200.f);
 	player.setWalls(&walls);
-	const std::vector<Enemy*> enemies{ &golem, &orangeGolem, &mushroom, &bat, &yellowSkeleton, &whiteSkeleton };
+	std::vector<Enemy*> enemies{ &golem, &orangeGolem, &mushroom, &bat, &yellowSkeleton, &whiteSkeleton };
 	for (auto* enemy : enemies)
 	{
 		enemy->setWalls(&walls);
@@ -191,11 +209,23 @@ void Game::run()
 		}
 		fpsCounter++;
 
-		DefineGUI(lastKnownFps, player.isHittingWall(), collisionDebug.isEnabled(), paused);
+		DefineGUI(lastKnownFps, player.isHittingWall(), collisionDebug.isEnabled(), paused, player.getHealth(), player.getMaxHealth(), std::max(0.f, restartDelaySeconds - deathTimer));
 
 		const sf::Time dt = updateClock.restart();
+		const bool playerDead = player.getHealth() <= 0;
 
-		if (!paused)
+		if (playerDead)
+		{
+			deathTimer += dt.asSeconds();
+			if (deathTimer >= restartDelaySeconds)
+			{
+				restartRequested = true;
+				ImGui::SFML::Render(window);
+				break;
+			}
+		}
+
+		if (!paused && !playerDead)
 		{
 		INPUT_MAN.Update();
 
@@ -216,16 +246,36 @@ void Game::run()
 			}
 			enemy->update(dt.asSeconds(), player.getPosition(), blockingHitboxes);
 		}
-		// Projectiles destroy themselves on contact with an enemy
+		// Enemies damage the player on contact (hitboxes are padded because enemies block the player)
+		for (const auto* enemy : enemies)
+		{
+			const CollisionsData h = enemy->getCurrentHitbox();
+			const CollisionsData padded(h.m_posX - 2.f, h.m_posY - 2.f, h.m_width + 4.f, h.m_height + 4.f, h.m_shape);
+			if (player.collidesWith(padded))
+				player.takeDamage(enemy->getDamageAmount());
+		}
+
+		// Projectiles only damage enemies (never the player) and are destroyed on contact
 		std::erase_if(projectiles, [&enemies](const std::unique_ptr<BaseProjectiles>& projectile)
 		{
-			for (const auto* enemy : enemies)
+			for (auto* enemy : enemies)
 			{
 				if (projectile->collidesWith(enemy->getCurrentHitbox()))
+				{
+					enemy->takeDamage(projectile->getDamageAmount());
 					return true;
+				}
 			}
 			return false;
 		});
+
+		// Remove dead enemies from the simulation and hide their sprites
+		for (auto* enemy : enemies)
+		{
+			if (!enemy->isAlive())
+				enemy->releaseSprite();
+		}
+		std::erase_if(enemies, [](const Enemy* enemy) { return !enemy->isAlive(); });
 
 		GraphicsManager::GetInstance().update(dt.asSeconds());
 		}
@@ -254,12 +304,10 @@ void Game::run()
 
 		// Draw hitboxes for debugging
 		collisionDebug.draw(window, player.getCurrentHitbox(), sf::Color::Green);
-		collisionDebug.draw(window, golem.getCurrentHitbox(), sf::Color::Red);
-		collisionDebug.draw(window, bat.getCurrentHitbox(), sf::Color::Red);
-		collisionDebug.draw(window, yellowSkeleton.getCurrentHitbox(), sf::Color::Red);
-		collisionDebug.draw(window, whiteSkeleton.getCurrentHitbox(), sf::Color::Red);
-		collisionDebug.draw(window, mushroom.getCurrentHitbox(), sf::Color::Red);
-		collisionDebug.draw(window, orangeGolem.getCurrentHitbox(), sf::Color::Red);
+		for (const auto* enemy : enemies)
+		{
+			collisionDebug.draw(window, enemy->getCurrentHitbox(), sf::Color::Red);
+		}
 		for (const auto& projectile : projectiles)
 		{
 			collisionDebug.draw(window, projectile->getCurrentHitbox(), sf::Color::Yellow);
@@ -271,6 +319,7 @@ void Game::run()
 
 		ImGui::SFML::Render(window);
 		window.display();
+	}
 	}
 
 	ImGui::SFML::Shutdown();

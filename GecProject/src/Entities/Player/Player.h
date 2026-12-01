@@ -20,10 +20,15 @@ public:
 
     void update(float dtSeconds, const std::vector<CollisionsData>& blockingHitboxes);
 
+    // Ignores damage while the player is briefly invulnerable after a hit.
+    bool takeDamage(int amount) override;
+
 private:
     float m_speed = 100.f;
 
     bool m_mouseHeld = false;
+
+    float m_invulnerableSeconds = 0.f;
 
     std::string m_currentAnimation = "idle";
 };
