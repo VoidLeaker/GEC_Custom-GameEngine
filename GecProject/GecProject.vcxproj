@@ -137,6 +137,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\DebugTools\DebugModes\DeveloperMode.cpp" />
     <ClCompile Include="src\DebugTools\SpawnEnemy\SpawnEnemy.cpp" />
     <ClCompile Include="src\Entities\Props\BaseProp.cpp" />
     <ClCompile Include="src\Entities\Chest\Chest.cpp" />
@@ -161,8 +162,10 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="src\Misc\RedirectCout.h" />
     <ClCompile Include="src\Graphics\Texture\TextureManager.cpp" />
+    <ClCompile Include="src\UI\UIManager.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\DebugTools\DebugModes\DeveloperMode.h" />
     <ClInclude Include="src\DebugTools\SpawnEnemy\SpawnEnemy.h" />
     <ClInclude Include="src\Entities\Props\BaseProp.h" />
     <ClInclude Include="src\Entities\Chest\Chest.h" />
@@ -187,6 +190,7 @@
     <ClInclude Include="src\InputManager\InputManager.h" />
     <ClInclude Include="src\InputManager\InputListener\IReceiveInput.h" />
     <ClInclude Include="src\Graphics\Texture\TextureManager.h" />
+    <ClInclude Include="src\UI\UIManager.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
