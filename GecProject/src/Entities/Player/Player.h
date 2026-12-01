@@ -7,6 +7,9 @@
 #include <string>
 #include <vector>
 
+// Player entity. Can be controlled by the player and has a sprite and hitbox.
+// The player can move around and collide with walls and other entities.
+
 class Player : public Entity, public IReceiveInput
 {
 public:
@@ -17,10 +20,15 @@ public:
 
     void update(float dtSeconds, const std::vector<CollisionsData>& blockingHitboxes);
 
+    // Ignores damage while the player is briefly invulnerable after a hit.
+    bool takeDamage(int amount) override;
+
 private:
     float m_speed = 100.f;
 
     bool m_mouseHeld = false;
+
+    float m_invulnerableSeconds = 0.f;
 
     std::string m_currentAnimation = "idle";
 };

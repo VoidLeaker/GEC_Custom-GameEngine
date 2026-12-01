@@ -6,6 +6,9 @@ Enemy::Enemy(const std::string& walkAnimation, const CollisionsData& hitbox)
     : Entity(0, hitbox)
 {
     m_position.position = GraphicsManager::Vec2{ 300.f, 300.f };
+    m_health.maxhealth = 50;
+    m_health.currenthealth = 50;
+    m_damage.amount = 10;
     createSprite(walkAnimation);
 }
 

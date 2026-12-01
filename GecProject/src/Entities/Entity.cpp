@@ -1,4 +1,5 @@
 #include "Entity.h"
+#include <algorithm>
 
 Entity::Entity(EntityId id, const CollisionsData& hitbox)
 	: m_id(id)
@@ -10,6 +11,25 @@ Entity::~Entity()
 {
 	if (m_sprite.spriteId != 0)
 		GraphicsManager::GetInstance().destroySprite(m_sprite.spriteId);
+}
+
+bool Entity::takeDamage(int amount)
+{
+	if (!m_alive || amount <= 0)
+		return false;
+
+	m_health.currenthealth = std::max(0, m_health.currenthealth - amount);
+	if (m_health.currenthealth == 0)
+		destroy();
+	return true;
+}
+
+void Entity::releaseSprite()
+{
+	if (m_sprite.spriteId == 0)
+		return;
+	GraphicsManager::GetInstance().destroySprite(m_sprite.spriteId);
+	m_sprite.spriteId = 0;
 }
 
 void Entity::createSprite(const std::string& animation)
