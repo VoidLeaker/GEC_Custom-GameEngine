@@ -1,6 +1,7 @@
 #include "Game.h"
 #include <algorithm>
 #include <cmath>
+#include <SFML/Audio.hpp>
 
 #include "../DebugTools/Collision/CollisionDebug.h"
 #include "../GameData/SpritesRelated/AnimatedSetData.h"
@@ -115,6 +116,11 @@ void Game::run()
 		fireballSet.isLoop = true;
 		gm.addAnimationSet("fireball", fireballSet);
 	}
+
+	// Fireball firing sound (a missing file just means no sound)
+	sf::SoundBuffer fireballSoundBuffer;
+	const bool hasFireballSound = fireballSoundBuffer.loadFromFile("Assets/Sounds/SFX/701804__perduuus__fireball.wav");
+	std::vector<std::unique_ptr<sf::Sound>> activeSounds;
 
 	constexpr float restartDelaySeconds = 3.f;
 	bool restartRequested = true;
@@ -292,6 +298,14 @@ void Game::run()
 				fireball->setLifetime(fireballLifetimeSeconds);
 				projectiles.push_back(std::move(fireball));
 				fireballCooldown = fireballCooldownSeconds;
+
+				if (hasFireballSound)
+				{
+					std::erase_if(activeSounds, [](const std::unique_ptr<sf::Sound>& s) { return s->getStatus() == sf::Sound::Status::Stopped; });
+					activeSounds.push_back(std::make_unique<sf::Sound>(fireballSoundBuffer));
+					activeSounds.back()->setVolume(60.f);
+					activeSounds.back()->play();
+				}
 			}
 		}
 
