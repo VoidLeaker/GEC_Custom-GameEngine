@@ -1,5 +1,6 @@
 #include "Game.h"
 #include <algorithm>
+#include <cmath>
 
 #include "../DebugTools/Collision/CollisionDebug.h"
 #include "../GameData/SpritesRelated/AnimatedSetData.h"
@@ -124,14 +125,13 @@ void Game::run()
 
 	Player player;
 
-	// Static projectiles drawn on the map to showcase the entity (no movement/damage yet)
+	// Auto-fired fireballs: aimed at the closest enemy, removed on hit / timeout / wall
 	const CollisionsData fireballHitbox{ 34.f, 6.f, 20.f, 20.f, CollisionsData::Shape::Circle };
+	constexpr float fireballCooldownSeconds = 1.0f;
+	constexpr float fireballSpeed = 300.f;
+	constexpr float fireballLifetimeSeconds = 2.0f;
+	float fireballCooldown = 0.f;
 	std::vector<std::unique_ptr<BaseProjectiles>> projectiles;
-	for (const GraphicsManager::Vec2 pos : { GraphicsManager::Vec2{ 100.f, 50.f }, GraphicsManager::Vec2{ 450.f, 500.f }, GraphicsManager::Vec2{ 650.f, 250.f } })
-	{
-		projectiles.push_back(std::make_unique<BaseProjectiles>("fireball", fireballHitbox));
-		projectiles.back()->setPosition(pos);
-	}
 
 	// Set up enemies with their respective hitboxes (x, y, width, height)
 	Enemy golem("bluegolem_walk", { 26.f, 24.f, 36.f, 40.f });
@@ -255,9 +255,61 @@ void Game::run()
 				player.takeDamage(enemy->getDamageAmount());
 		}
 
-		// Projectiles only damage enemies (never the player) and are destroyed on contact
-		std::erase_if(projectiles, [&enemies](const std::unique_ptr<BaseProjectiles>& projectile)
+		// Fire at the closest enemy whenever the cooldown has elapsed
+		fireballCooldown = std::max(0.f, fireballCooldown - dt.asSeconds());
+		if (fireballCooldown <= 0.f && !enemies.empty())
 		{
+			const CollisionsData ph = player.getCurrentHitbox();
+			const float originX = ph.m_posX + ph.m_width * 0.5f;
+			const float originY = ph.m_posY + ph.m_height * 0.5f;
+
+			const Enemy* target = nullptr;
+			float bestDistSq = 0.f;
+			float dirX = 0.f;
+			float dirY = 0.f;
+			for (const auto* enemy : enemies)
+			{
+				const CollisionsData eh = enemy->getCurrentHitbox();
+				const float dx = eh.m_posX + eh.m_width * 0.5f - originX;
+				const float dy = eh.m_posY + eh.m_height * 0.5f - originY;
+				const float distSq = dx * dx + dy * dy;
+				if (target == nullptr || distSq < bestDistSq)
+				{
+					target = enemy;
+					bestDistSq = distSq;
+					dirX = dx;
+					dirY = dy;
+				}
+			}
+
+			const float length = std::sqrt(bestDistSq);
+			if (length > 0.f)
+			{
+				auto fireball = std::make_unique<BaseProjectiles>("fireball", fireballHitbox);
+				// Centre the fireball hitbox on the player's centre
+				fireball->setPosition({ originX - (fireballHitbox.m_posX + fireballHitbox.m_width * 0.5f), originY - (fireballHitbox.m_posY + fireballHitbox.m_height * 0.5f) });
+				fireball->setVelocity({ dirX / length * fireballSpeed, dirY / length * fireballSpeed });
+				fireball->setLifetime(fireballLifetimeSeconds);
+				projectiles.push_back(std::move(fireball));
+				fireballCooldown = fireballCooldownSeconds;
+			}
+		}
+
+		for (auto& projectile : projectiles)
+		{
+			projectile->update(dt.asSeconds());
+		}
+
+		// Projectiles only damage enemies (never the player) and are destroyed on contact, timeout or wall hit
+		std::erase_if(projectiles, [&enemies, &walls](const std::unique_ptr<BaseProjectiles>& projectile)
+		{
+			if (!projectile->isAlive())
+				return true;
+			for (const auto& wall : walls)
+			{
+				if (projectile->collidesWith(wall))
+					return true;
+			}
 			for (auto* enemy : enemies)
 			{
 				if (projectile->collidesWith(enemy->getCurrentHitbox()))

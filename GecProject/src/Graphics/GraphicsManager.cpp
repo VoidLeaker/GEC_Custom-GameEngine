@@ -26,6 +26,7 @@ struct GraphicsManager::priv
         sf::Sprite sprite;
         std::map<std::string, AnimInstance> animations;
         std::string currentAnimation;
+        bool rotated = false;
     };
 
     std::unordered_map<SpriteId, SpriteInstance> instances;
@@ -127,7 +128,31 @@ void GraphicsManager::setPosition(SpriteId id, Vec2 pos)
     if (it == privData->instances.end())
         return;
 
-    it->second.sprite.setPosition(sf::Vector2f{ pos.x, pos.y });
+    auto& inst = it->second;
+    sf::Vector2f offset{ 0.f, 0.f };
+    if (inst.rotated)
+    {
+        const sf::IntRect rect = inst.sprite.getTextureRect();
+        offset = { rect.size.x * 0.5f, rect.size.y * 0.5f };
+    }
+    inst.sprite.setPosition(sf::Vector2f{ pos.x + offset.x, pos.y + offset.y });
+}
+
+void GraphicsManager::setRotation(SpriteId id, float degrees)
+{
+    if (!privData)
+        return;
+
+    auto it = privData->instances.find(id);
+    if (it == privData->instances.end())
+        return;
+
+    auto& inst = it->second;
+    const sf::IntRect rect = inst.sprite.getTextureRect();
+    inst.rotated = true;
+    inst.sprite.setOrigin(sf::Vector2f{ rect.size.x * 0.5f, rect.size.y * 0.5f });
+    inst.sprite.setScale(sf::Vector2f{ 1.f, 1.f });
+    inst.sprite.setRotation(sf::degrees(degrees));
 }
 
 void GraphicsManager::setFlipped(SpriteId id, bool flipped)

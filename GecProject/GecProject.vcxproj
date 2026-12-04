@@ -137,6 +137,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\AISystem\EnemySpawner.cpp" />
     <ClCompile Include="src\DebugTools\DebugModes\DeveloperMode.cpp" />
     <ClCompile Include="src\DebugTools\SpawnEnemy\SpawnEnemy.cpp" />
     <ClCompile Include="src\Entities\Props\BaseProp.cpp" />
@@ -165,6 +166,7 @@
     <ClCompile Include="src\UI\UIManager.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\AISystem\EnemySpawner.h" />
     <ClInclude Include="src\DebugTools\DebugModes\DeveloperMode.h" />
     <ClInclude Include="src\DebugTools\SpawnEnemy\SpawnEnemy.h" />
     <ClInclude Include="src\Entities\Props\BaseProp.h" />

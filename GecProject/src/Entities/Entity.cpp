@@ -62,6 +62,12 @@ void Entity::setFlipped(bool flipped)
 		GraphicsManager::GetInstance().setFlipped(m_sprite.spriteId, flipped);
 }
 
+void Entity::setRotation(float degrees)
+{
+	if (m_sprite.spriteId != 0)
+		GraphicsManager::GetInstance().setRotation(m_sprite.spriteId, degrees);
+}
+
 CollisionsData Entity::getHitbox(float x, float y) const
 {
 	const CollisionsData& h = m_hitbox.localHitbox;
