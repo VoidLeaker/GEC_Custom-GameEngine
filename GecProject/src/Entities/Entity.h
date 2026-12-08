@@ -39,6 +39,7 @@ public:
 	GraphicsManager::Vec2 getPosition() const { return m_position.position; }
 
 	void setFlipped(bool flipped);
+	void setRotation(float degrees);
 	
 	// Returns the hitbox in world coordinates, based on the entity's position. Derived entities can override this to provide a different hitbox.
 	virtual CollisionsData getHitbox(float x, float y) const;

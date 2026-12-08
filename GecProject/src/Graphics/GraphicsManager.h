@@ -34,6 +34,8 @@ public:
     
     void setPosition(SpriteId id, Vec2 pos);
     void setFlipped(SpriteId id, bool flipped);
+    // Rotates around the sprite centre. After the first call, setPosition still takes the top-left of the unrotated sprite.
+    void setRotation(SpriteId id, float degrees);
     void setAnimation(SpriteId id, const std::string& animName);
     
     void update(float dtSeconds);
