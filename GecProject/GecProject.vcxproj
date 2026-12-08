@@ -137,6 +137,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\PlayerSystem\Camera.cpp" />
     <ClCompile Include="src\AISystem\EnemySpawner.cpp" />
     <ClCompile Include="src\DebugTools\DebugModes\DeveloperMode.cpp" />
     <ClCompile Include="src\DebugTools\SpawnEnemy\SpawnEnemy.cpp" />
@@ -164,8 +165,10 @@
     <ClCompile Include="src\Misc\RedirectCout.h" />
     <ClCompile Include="src\Graphics\Texture\TextureManager.cpp" />
     <ClCompile Include="src\UI\UIManager.cpp" />
+    <ClCompile Include="src\Weapon\UpgradeSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\PlayerSystem\Camera.h" />
     <ClInclude Include="src\AISystem\EnemySpawner.h" />
     <ClInclude Include="src\DebugTools\DebugModes\DeveloperMode.h" />
     <ClInclude Include="src\DebugTools\SpawnEnemy\SpawnEnemy.h" />
@@ -193,6 +196,7 @@
     <ClInclude Include="src\InputManager\InputListener\IReceiveInput.h" />
     <ClInclude Include="src\Graphics\Texture\TextureManager.h" />
     <ClInclude Include="src\UI\UIManager.h" />
+    <ClInclude Include="src\Weapon\UpgradeSystem.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

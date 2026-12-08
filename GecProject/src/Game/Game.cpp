@@ -7,6 +7,7 @@
 #include "../GameData/SpritesRelated/AnimatedSetData.h"
 #include "../Misc/ExternalHeaders.h"
 #include "../Entities/Projectiles/BaseProjectiles.h"
+#include "../AISystem/EnemySpawner.h"
 
 namespace
 {
@@ -139,20 +140,8 @@ void Game::run()
 	float fireballCooldown = 0.f;
 	std::vector<std::unique_ptr<BaseProjectiles>> projectiles;
 
-	// Set up enemies with their respective hitboxes (x, y, width, height)
-	Enemy golem("bluegolem_walk", { 26.f, 24.f, 36.f, 40.f });
-	Enemy bat("bat_walk", { 20.f, 24.f, 24.f, 24.f, CollisionsData::Shape::Circle });
-	Enemy yellowSkeleton("yellow_skeleton_walk", { 38.f, 20.f, 20.f, 44.f });
-	Enemy whiteSkeleton("white_skeleton_walk", { 38.f, 20.f, 20.f, 44.f });
-	Enemy mushroom("mushroom_run", { 22.f, 30.f, 36.f, 36.f });
-	Enemy orangeGolem("orangegolem_walk", { 26.f, 24.f, 36.f, 40.f });
-
-	golem.setPosition({ 350.f, 300.f });
-	bat.setPosition({ 500.f, 120.f });
-	yellowSkeleton.setPosition({ 400.f, 100.f });
-	whiteSkeleton.setPosition({ 140.f, 150.f });
-	mushroom.setPosition({ 600.f, 400.f });
-	orangeGolem.setPosition({ 200.f, 400.f });
+	// Enemies are created over time by the spawner (random batches on a cooldown)
+	EnemySpawner enemySpawner;
 
 	sf::Texture backgroundTexture;
 	std::unique_ptr<sf::Sprite> backgroundSprite;
@@ -176,11 +165,7 @@ void Game::run()
 	std::vector<CollisionsData> walls;
 	walls.emplace_back(300.f, 200.f, 40.f, 200.f);
 	player.setWalls(&walls);
-	std::vector<Enemy*> enemies{ &golem, &orangeGolem, &mushroom, &bat, &yellowSkeleton, &whiteSkeleton };
-	for (auto* enemy : enemies)
-	{
-		enemy->setWalls(&walls);
-	}
+	std::vector<Enemy*> enemies;
 	CollisionDebug collisionDebug;
 	bool paused = false;
 
@@ -234,6 +219,8 @@ void Game::run()
 		if (!paused && !playerDead)
 		{
 		INPUT_MAN.Update();
+
+		enemySpawner.update(dt.asSeconds(), enemies, &walls);
 
 		std::vector<CollisionsData> enemyHitboxes;
 		for (const auto* enemy : enemies)
@@ -342,6 +329,7 @@ void Game::run()
 				enemy->releaseSprite();
 		}
 		std::erase_if(enemies, [](const Enemy* enemy) { return !enemy->isAlive(); });
+		enemySpawner.removeDead();
 
 		GraphicsManager::GetInstance().update(dt.asSeconds());
 		}
@@ -352,11 +340,6 @@ void Game::run()
 			window.draw(*backgroundSprite);
 		}
 		player.draw();
-		bat.draw();
-		golem.draw();
-		mushroom.draw();
-		whiteSkeleton.draw();
-		yellowSkeleton.draw();
 
 		GraphicsManager::GetInstance().draw(window);
 
