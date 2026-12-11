@@ -11,7 +11,6 @@
 class SpawnEnemy
 {
 public:
-	// Draws the tool's widgets. Must be called between ImGui::Begin / ImGui::End.
 	void drawGui(EnemySpawner& spawner, std::vector<Enemy*>& enemies);
 
 	// Spawns the selected enemies at the cursor on a left click while armed (ignores clicks on ImGui windows).
