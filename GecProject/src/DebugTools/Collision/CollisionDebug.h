@@ -4,6 +4,7 @@
 
 #include "../../GameData/CollisionsData.h"
 
+// Debug tool: draws hitboxes for the player, enemies, projectiles and walls. Can be toggled on/off with a key press.
 class CollisionDebug
 {
 public:

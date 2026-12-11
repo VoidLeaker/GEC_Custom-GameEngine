@@ -75,7 +75,7 @@ void Player::handleInput(InputAction action)
 
 bool Player::takeDamage(int amount)
 {
-    if (m_invulnerableSeconds > 0.f)
+    if (m_invincible || m_invulnerableSeconds > 0.f)
         return false;
 
     const bool damaged = Entity::takeDamage(amount);

@@ -23,8 +23,13 @@ public:
     // Ignores damage while the player is briefly invulnerable after a hit.
     bool takeDamage(int amount) override;
 
+    // Debug: while enabled, all damage is ignored.
+    void setInvincible(bool invincible) { m_invincible = invincible; }
+
 private:
     float m_speed = 100.f;
+
+    bool m_invincible = false;
 
     bool m_mouseHeld = false;
 

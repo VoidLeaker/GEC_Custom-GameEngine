@@ -27,20 +27,68 @@ GraphicsManager::Vec2 EnemySpawner::randomEdgePosition()
 	}
 }
 
+const char* EnemySpawner::getEnemyTypeName(EnemyType type)
+{
+	switch (type)
+	{
+	case EnemyType::BlueGolem:      return "Blue Golem";
+	case EnemyType::Bat:            return "Bat";
+	case EnemyType::YellowSkeleton: return "Yellow Skeleton";
+	case EnemyType::WhiteSkeleton:  return "White Skeleton";
+	case EnemyType::Mushroom:       return "Mushroom";
+	case EnemyType::OrangeGolem:    return "Orange Golem";
+	default:                        return "Unknown";
+	}
+}
+
+std::unique_ptr<Enemy> EnemySpawner::createEnemy(EnemyType type)
+{
+	switch (type)
+	{
+	case EnemyType::BlueGolem:      return std::make_unique<Enemy>("bluegolem_walk", CollisionsData{ 26.f, 24.f, 36.f, 40.f });
+	case EnemyType::Bat:            return std::make_unique<Enemy>("bat_walk", CollisionsData{ 20.f, 24.f, 24.f, 24.f, CollisionsData::Shape::Circle });
+	case EnemyType::YellowSkeleton: return std::make_unique<Enemy>("yellow_skeleton_walk", CollisionsData{ 38.f, 20.f, 20.f, 44.f });
+	case EnemyType::WhiteSkeleton:  return std::make_unique<Enemy>("white_skeleton_walk", CollisionsData{ 38.f, 20.f, 20.f, 44.f });
+	case EnemyType::Mushroom:       return std::make_unique<Enemy>("mushroom_run", CollisionsData{ 22.f, 30.f, 36.f, 36.f });
+	default:                        return std::make_unique<Enemy>("orangegolem_walk", CollisionsData{ 26.f, 24.f, 36.f, 40.f });
+	}
+}
+
 std::unique_ptr<Enemy> EnemySpawner::createRandomEnemy()
 {
-	std::unique_ptr<Enemy> enemy;
-	switch (randomInt(0, 5))
-	{
-	case 0: enemy = std::make_unique<Enemy>("bluegolem_walk", CollisionsData{ 26.f, 24.f, 36.f, 40.f }); break;
-	case 1: enemy = std::make_unique<Enemy>("bat_walk", CollisionsData{ 20.f, 24.f, 24.f, 24.f, CollisionsData::Shape::Circle }); break;
-	case 2: enemy = std::make_unique<Enemy>("yellow_skeleton_walk", CollisionsData{ 38.f, 20.f, 20.f, 44.f }); break;
-	case 3: enemy = std::make_unique<Enemy>("white_skeleton_walk", CollisionsData{ 38.f, 20.f, 20.f, 44.f }); break;
-	case 4: enemy = std::make_unique<Enemy>("mushroom_run", CollisionsData{ 22.f, 30.f, 36.f, 36.f }); break;
-	default: enemy = std::make_unique<Enemy>("orangegolem_walk", CollisionsData{ 26.f, 24.f, 36.f, 40.f }); break;
-	}
+	auto enemy = createEnemy(static_cast<EnemyType>(randomInt(0, enemyTypeCount - 1)));
 	enemy->setPosition(randomEdgePosition());
 	return enemy;
+}
+
+Enemy* EnemySpawner::spawnEnemyAt(EnemyType type, const GraphicsManager::Vec2& hitboxCentre, std::vector<Enemy*>& enemies, const std::vector<CollisionsData>* walls)
+{
+	auto enemy = createEnemy(type);
+
+	// The hitbox is offset inside the sprite, so shift the position to put the hitbox centre on the requested point
+	const CollisionsData local = enemy->getHitbox(0.f, 0.f);
+	enemy->setPosition({ hitboxCentre.x - (local.m_posX + local.m_width * 0.5f), hitboxCentre.y - (local.m_posY + local.m_height * 0.5f) });
+
+	if (walls)
+	{
+		for (const auto& wall : *walls)
+		{
+			if (enemy->collidesWith(wall))
+				return nullptr;
+		}
+	}
+
+	enemy->setWalls(walls);
+	Enemy* raw = enemy.get();
+	enemies.push_back(raw);
+	m_owned.push_back(std::move(enemy));
+	return raw;
+}
+
+void EnemySpawner::clearAll(std::vector<Enemy*>& enemies)
+{
+	enemies.clear();
+	m_owned.clear();
 }
 
 void EnemySpawner::update(float dtSeconds, std::vector<Enemy*>& enemies, const std::vector<CollisionsData>* walls)

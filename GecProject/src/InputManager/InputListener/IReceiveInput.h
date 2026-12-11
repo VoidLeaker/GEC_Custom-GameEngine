@@ -14,7 +14,7 @@ enum class InputAction
     eRightMouseClick,
 };
 
-
+// Interface for classes that can receive input actions.
 class IReceiveInput
 {
 public:

@@ -6,7 +6,6 @@
 #include "../GameData/CollisionsData.h"
 
 // Spawns enemies in waves on a cooldown. Each wave contains a random number of enemies
-// (minBatch..maxBatch) and is never allowed to push the alive count above maxAlive.
 // The spawner owns every enemy it creates; the game only keeps non-owning pointers.
 class EnemySpawner
 {
@@ -23,20 +22,26 @@ public:
 		float edgeMargin = 40.f;
 	};
 
+	enum class EnemyType { BlueGolem, Bat, YellowSkeleton, WhiteSkeleton, Mushroom, OrangeGolem, Count };
+	static constexpr int enemyTypeCount = static_cast<int>(EnemyType::Count);
+	static const char* getEnemyTypeName(EnemyType type);
+
 	EnemySpawner() : EnemySpawner(SpawnConfig{}) {}
 	explicit EnemySpawner(const SpawnConfig& config);
 
-	// Ticks the cooldown. When it elapses, spawns a random batch and appends the new
-	// (non-owning) pointers to 'enemies'.
 	void update(float dtSeconds, std::vector<Enemy*>& enemies, const std::vector<CollisionsData>* walls);
-
-	// Frees enemies that are no longer alive. Call after the game released their sprites
-	// and removed them from its own pointer list.
 	void removeDead();
+
+	// Spawns one enemy of the given type with its hitbox centred on 'hitboxCentre' (bypasses the wave cooldown and maxAlive).
+	// Returns nullptr when the spot overlaps a wall.
+	Enemy* spawnEnemyAt(EnemyType type, const GraphicsManager::Vec2& hitboxCentre, std::vector<Enemy*>& enemies, const std::vector<CollisionsData>* walls);
+
+	void clearAll(std::vector<Enemy*>& enemies);
 
 	void reset();
 
 private:
+	std::unique_ptr<Enemy> createEnemy(EnemyType type);
 	std::unique_ptr<Enemy> createRandomEnemy();
 	GraphicsManager::Vec2 randomEdgePosition();
 	int randomInt(int minValue, int maxValue);

@@ -168,6 +168,9 @@
     <ClCompile Include="src\Weapon\UpgradeSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\GameData\ProjectileComponent.h" />
+    <ClInclude Include="src\GameData\StatComponent.h" />
+    <ClInclude Include="src\GameData\WeaponComponent.h" />
     <ClInclude Include="src\PlayerSystem\Camera.h" />
     <ClInclude Include="src\AISystem\EnemySpawner.h" />
     <ClInclude Include="src\DebugTools\DebugModes\DeveloperMode.h" />
@@ -196,6 +199,7 @@
     <ClInclude Include="src\InputManager\InputListener\IReceiveInput.h" />
     <ClInclude Include="src\Graphics\Texture\TextureManager.h" />
     <ClInclude Include="src\UI\UIManager.h" />
+    <ClInclude Include="src\Weapon\StatCalculator.h" />
     <ClInclude Include="src\Weapon\UpgradeSystem.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

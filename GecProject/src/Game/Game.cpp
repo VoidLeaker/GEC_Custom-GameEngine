@@ -4,6 +4,7 @@
 #include <SFML/Audio.hpp>
 
 #include "../DebugTools/Collision/CollisionDebug.h"
+#include "../DebugTools/DebugModes/DeveloperMode.h"
 #include "../GameData/SpritesRelated/AnimatedSetData.h"
 #include "../Misc/ExternalHeaders.h"
 #include "../Entities/Projectiles/BaseProjectiles.h"
@@ -29,44 +30,58 @@ namespace
 		return true;
 	}
 
-	void DefineGUI(int fps, bool hitWall, bool collisionDebugEnabled, bool& paused, int playerHealth, int playerMaxHealth, float restartSeconds)
+	void DefineGUI(int fps, bool hitWall, bool collisionDebugEnabled, bool& paused, int playerHealth, int playerMaxHealth, float restartSeconds,
+		DeveloperMode& developerMode, EnemySpawner& enemySpawner, std::vector<Enemy*>& enemies)
 	{
 		ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 
 		ImGui::Begin("GEC");
-		ImGui::Text("Milestone 2 Testing");
-		ImGui::Separator();
-		ImGui::Text("Player Health: %d / %d", playerHealth, playerMaxHealth);
-		const float healthRatio = playerMaxHealth > 0 ? static_cast<float>(playerHealth) / static_cast<float>(playerMaxHealth) : 0.f;
-		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.f - healthRatio, healthRatio, 0.2f, 1.f));
-		ImGui::ProgressBar(healthRatio, ImVec2(-1.f, 0.f));
-		ImGui::PopStyleColor();
-		if (playerHealth <= 0)
+		if (ImGui::BeginTabBar("GECTabs"))
 		{
-			ImGui::TextColored(ImVec4(1.f, 0.3f, 0.3f, 1.f), "YOU DIED - restarting in %.1f", restartSeconds);
-		}
-		ImGui::Separator();
-		ImGui::Text("Stable FramePerSecond: %d", fps);
+			if (ImGui::BeginTabItem("Game"))
+			{
+				ImGui::Text("Milestone 2 Testing");
+				ImGui::Separator();
+				ImGui::Text("Player Health: %d / %d", playerHealth, playerMaxHealth);
+				const float healthRatio = playerMaxHealth > 0 ? static_cast<float>(playerHealth) / static_cast<float>(playerMaxHealth) : 0.f;
+				ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.f - healthRatio, healthRatio, 0.2f, 1.f));
+				ImGui::ProgressBar(healthRatio, ImVec2(-1.f, 0.f));
+				ImGui::PopStyleColor();
+				if (playerHealth <= 0)
+				{
+					ImGui::TextColored(ImVec4(1.f, 0.3f, 0.3f, 1.f), "YOU DIED - restarting in %.1f", restartSeconds);
+				}
+				ImGui::Separator();
+				ImGui::Text("Stable FramePerSecond: %d", fps);
 
-		if (ImGui::Button(paused ? "Resume (P)" : "Pause (P)"))
-		{
-			paused = !paused;
-		}
-		if (paused)
-		{
-			ImGui::SameLine();
-			ImGui::TextColored(ImVec4(1.f, 0.8f, 0.2f, 1.f), "PAUSED");
-		}
+				if (ImGui::Button(paused ? "Resume (P)" : "Pause (P)"))
+				{
+					paused = !paused;
+				}
+				if (paused)
+				{
+					ImGui::SameLine();
+					ImGui::TextColored(ImVec4(1.f, 0.8f, 0.2f, 1.f), "PAUSED");
+				}
 
-		if (collisionDebugEnabled && hitWall)
-		{
-			ImGui::TextColored(ImVec4(1.f, 0.3f, 0.3f, 1.f), "Wall hit: YES");
-		}
-		else if (collisionDebugEnabled)
-		{
-			ImGui::TextColored(ImVec4(0.3f, 1.f, 0.3f, 1.f), "Wall hit: NO");
-		}
+				if (collisionDebugEnabled && hitWall)
+				{
+					ImGui::TextColored(ImVec4(1.f, 0.3f, 0.3f, 1.f), "Wall hit: YES");
+				}
+				else if (collisionDebugEnabled)
+				{
+					ImGui::TextColored(ImVec4(0.3f, 1.f, 0.3f, 1.f), "Wall hit: NO");
+				}
+				ImGui::EndTabItem();
+			}
 
+			if (ImGui::BeginTabItem("Developer"))
+			{
+				developerMode.drawGui(enemySpawner, enemies);
+				ImGui::EndTabItem();
+			}
+			ImGui::EndTabBar();
+		}
 		ImGui::End();
 	}
 }
@@ -124,6 +139,8 @@ void Game::run()
 	std::vector<std::unique_ptr<sf::Sound>> activeSounds;
 
 	constexpr float restartDelaySeconds = 3.f;
+	// Lives outside the restart loop so God Mode survives a restart
+	DeveloperMode developerMode;
 	bool restartRequested = true;
 	while (restartRequested && window.isOpen())
 	{
@@ -175,6 +192,7 @@ void Game::run()
 		{
 			ImGui::SFML::ProcessEvent(window, event.value());
 			collisionDebug.handleEvent(event.value());
+			developerMode.handleEvent(event.value(), window, enemySpawner, enemies, walls);
 
 			if (const auto* key = event->getIf<sf::Event::KeyPressed>())
 			{
@@ -200,7 +218,9 @@ void Game::run()
 		}
 		fpsCounter++;
 
-		DefineGUI(lastKnownFps, player.isHittingWall(), collisionDebug.isEnabled(), paused, player.getHealth(), player.getMaxHealth(), std::max(0.f, restartDelaySeconds - deathTimer));
+		DefineGUI(lastKnownFps, player.isHittingWall(), collisionDebug.isEnabled(), paused, player.getHealth(), player.getMaxHealth(), std::max(0.f, restartDelaySeconds - deathTimer), developerMode, enemySpawner, enemies);
+
+		player.setInvincible(developerMode.isGodModeEnabled());
 
 		const sf::Time dt = updateClock.restart();
 		const bool playerDead = player.getHealth() <= 0;
